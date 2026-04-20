@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#7C3AED">
+    <meta name="description" content="Caminho das Cores - Um jogo relaxante de memória visual e foco. Combine as formas e cores para avançar por 300 níveis de calma e concentração.">
+    <title>Caminho das Cores · Calma & Foco · Sons Zen</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-gradient-start: #eef2f7;
+            --bg-gradient-end: #d9e2ec;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --primary-soft: #8b5cf6;
+            --primary-glow: #a78bfa;
+            --secondary-soft: #f472b6;
+            --accent-mint: #34d399;
+            --text-dark: #1e293b;
+            --text-soft: #475569;
+            --shadow-sm: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            --shadow-md: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            --transition-bezier: cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        body {
+            background: linear-gradient(145deg, var(--bg-gradient-start), var(--bg-gradient-end));
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        #game-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(2px);
+            border-radius: 3rem;
+            padding: 1.8rem 1.5rem 2rem 1.5rem;
+            max-width: 580px;
+            width: 100%;
+            box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,0.7);
+            border: 1px solid var(--glass-border);
+            transition: all 0.3s var(--transition-bezier);
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #7C3AED, #EC4899);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+            margin-bottom: 0.25rem;
+        }
+
+        .sub {
+            font-size: 0.8rem;
+            color: var(--text-soft);
+            letter-spacing: 0.5px;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .level-chip {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            background: rgba(139, 92, 246, 0.12);
+            backdrop-filter: blur(4px);
+            padding: 0.5rem 1.2rem;
+            border-radius: 60px;
+            margin: 0.8rem 0 0.5rem;
+            border: 0.5px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .level-indicator {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--primary-soft);
+        }
+
+        #level-num {
+            font-weight: 800;
+            font-size: 1.7rem;
+            background: linear-gradient(145deg, #6d28d9, #c026d3);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .section-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: var(--text-soft);
+            margin: 1rem 0 0.5rem 0.5rem;
+        }
+
+        .target-area {
+            background: rgba(255,255,240,0.5);
+            border-radius: 2rem;
+            padding: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.7);
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.02), 0 2px 4px rgba(0,0,0,0.02);
+            min-height: 110px;
+            transition: all 0.2s;
+        }
+
+        .shape {
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            transition: transform 0.2s var(--transition-bezier), box-shadow 0.2s, opacity 0.2s, filter 0.2s;
+            box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(2px);
+            will-change: transform;
+        }
+
+        .shape:hover {
+            transform: scale(1.03);
+            filter: brightness(1.02) saturate(1.05);
+            box-shadow: 0 12px 18px -10px rgba(0, 0, 0, 0.25);
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+            gap: 1rem;
+            justify-items: center;
+            align-items: center;
+            margin: 1.8rem 0 1.5rem;
+        }
+
+        .target-shape {
+            opacity: 0.65;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.05));
+        }
+
+        .target-matched {
+            opacity: 1 !important;
+            border: 3px solid #34d399 !important;
+            box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.3);
+            transform: scale(1.02);
+        }
+
+        .message-area {
+            display: flex;
+            justify-content: center;
+            margin: 0.5rem 0 0.8rem;
+            min-height: 48px;
+        }
+
+        .message {
+            background: #e9f5ef;
+            padding: 0.4rem 1.2rem;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #0f6e3f;
+            display: inline-block;
+            backdrop-filter: blur(4px);
+        }
+
+        .btn-next {
+            background: linear-gradient(105deg, #8b5cf6, #c084fc);
+            border: none;
+            width: 100%;
+            padding: 0.9rem;
+            border-radius: 3rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 8px 20px -8px #7c3aed70;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px -10px #6d28d9;
+            filter: brightness(1.02);
+        }
+
+        .btn-next:active {
+            transform: translateY(2px);
+        }
+
+        @keyframes gentleShake {
+            0% { transform: translateX(0px); }
+            25% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0px); }
+        }
+
+        .shake-error {
+            animation: gentleShake 0.25s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        /* controles de áudio */
+        .audio-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(139, 92, 246, 0.15);
+        }
+
+        .sound-btn {
+            background: rgba(139, 92, 246, 0.12);
+            border: none;
+            border-radius: 40px;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--primary-soft);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(4px);
+            transition: all 0.2s ease;
+        }
+
+        .sound-btn:hover {
+            background: rgba(139, 92, 246, 0.25);
+            transform: scale(1.02);
+        }
+
+        .sound-btn:active {
+            transform: scale(0.98);
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.65rem;
+            margin-top: 1rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        @media (max-width: 480px) {
+            #game-container {
+                padding: 1.2rem 1rem 1.5rem;
+            }
+            .shape {
+                width: 70px;
+                height: 70px;
+            }
+            #board {
+                gap: 0.75rem;
+                grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            }
+            .target-area {
+                gap: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div id="game-container">
+    <div class="game-header">
+        <h1>🎨 Caminho das Cores</h1>
+        <div class="sub">calma • foco • harmonia sonora</div>
+        <div class="level-chip">
+            <span class="level-indicator">NÍVEL</span>
+            <span id="level-num">1</span>
+            <span style="font-weight:500;">/ 300</span>
+        </div>
+    </div>
+
+    <div class="section-label">✨ padrão para combinar</div>
+    <div id="target-display" class="target-area"></div>
+
+    <div class="section-label">🎯 escolha na mesma ordem</div>
+    <div id="board"></div>
+
+    <div class="message-area">
+        <div id="msg" class="message"></div>
+    </div>
+
+    <button class="btn-next" id="next-btn">
+        <span>✨</span> próximo nível <span>🧘</span>
+    </button>
+    
+    <div class="audio-controls">
+        <button class="sound-btn" id="toggle-bg-sound" title="Música ambiente zen">🎵 ligar som</button>
+        <button class="sound-btn" id="toggle-sfx" title="Efeitos sonoros">🔊 SFX ativo</button>
+    </div>
+    <footer>toque nas formas na sequência correta | sons suaves para concentração</footer>
+</div>
+
+<script>
+    // ---------- PALETA PROFISSIONAL E FORMAS ORGÂNICAS ----------
+    const colorPalette = [
+        '#FFB7B2', '#FFD6A5', '#FDFFB6', '#CAFFBF', '#9BF6FF',
+        '#A0C4FF', '#CDB4DB', '#FFC6FF', '#B8F2E6', '#FDE2C4'
+    ];
+
+    const borderStyles = [
+        '50%', '16px', '8px', '30px 8px 30px 8px', '20px 20px 8px 8px'
+    ];
+
+    let currentLevel = 1;
+    let targetPattern = [];
+    let playerProgress = [];
+    let targetElements = [];
+
+    // ----- SISTEMA DE ÁUDIO CALMO E PROFISSIONAL -----
+    // Usamos Web Audio API para gerar sons suaves (sinos, toques zen) sem depender de arquivos externos
+    let audioCtx = null;
+    let bgOscillator = null;
+    let bgGain = null;
+    let isBackgroundPlaying = false;
+    let sfxEnabled = true;
+    
+    // Inicializa áudio somente após interação do usuário (política de navegadores)
+    function initAudio() {
+        if (audioCtx) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    
+    // Som suave de acerto (campainha zen)
+    function playSuccessSound() {
+        if (!sfxEnabled) return;
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = 880; // A5 suave
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+        osc.start();
+        osc.stop(now + 0.7);
+        // segundo harmônico mais suave
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.type = 'sine';
+        osc2.frequency.value = 660;
+        gain2.gain.setValueAtTime(0.08, now);
+        gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+        osc2.start();
+        osc2.stop(now + 0.6);
+    }
+    
+    // Som de erro suave (toque baixo tipo "whoosh" ou campainha grave)
+    function playErrorSound() {
+        if (!sfxEnabled) return;
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = 440;
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+        osc.start();
+        osc.stop(now + 0.4);
+        // pequeno ruído filtrado (suave)
+        const filterOsc = audioCtx.createOscillator();
+        const filterGain = audioCtx.createGain();
+        filterOsc.connect(filterGain);
+        filterGain.connect(audioCtx.destination);
+        filterOsc.type = 'triangle';
+        filterOsc.frequency.value = 220;
+        filterGain.gain.setValueAtTime(0.05, now);
+        filterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+        filterOsc.start();
+        filterOsc.stop(now + 0.35);
+    }
+    
+    // Som de vitória / level up (pequeno arpejo alegre)
+    function playVictoryChime() {
+        if (!sfxEnabled) return;
+        if (!audioCtx) return;
+        const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+        notes.forEach((freq, idx) => {
+            const now = audioCtx.currentTime + idx * 0.12;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+            osc.start(now);
+            osc.stop(now + 0.45);
+        });
+    }
+    
+    // Som de conclusão dos 300 níveis (grand finale)
+    function playGrandFinale() {
+        if (!sfxEnabled) return;
+        if (!audioCtx) return;
+        const melody = [523.25, 587.33, 659.25, 783.99, 880, 987.77, 1046.5];
+        melody.forEach((freq, i) => {
+            const now = audioCtx.currentTime + i * 0.13;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+            osc.start(now);
+            osc.stop(now + 0.45);
+        });
+    }
+    
+    // Música ambiente zen: drone suave com harmonia calma (loop contínuo)
+    function startBackgroundMusic() {
+        if (!audioCtx) return;
+        if (isBackgroundPlaying) return;
+        // Para qualquer som anterior
+        if (bgOscillator) {
+            try { bgOscillator.stop(); } catch(e) {}
+        }
+        isBackgroundPlaying = true;
+        // Padrão calmante: acorde sustentado suave com variação lenta
+        const now = audioCtx.currentTime;
+        bgGain = audioCtx.createGain();
+        bgGain.gain.setValueAtTime(0.08, now);
+        bgGain.connect(audioCtx.destination);
+        
+        // Oscilador base (nota ambiente)
+        const baseOsc = audioCtx.createOscillator();
+        baseOsc.type = 'sine';
+        baseOsc.frequency.value = 261.63; // C4 médio
+        baseOsc.connect(bgGain);
+        baseOsc.start();
+        
+        // Segundo oscilador harmônico (quinta)
+        const fifthOsc = audioCtx.createOscillator();
+        fifthOsc.type = 'sine';
+        fifthOsc.frequency.value = 392.00; // G4
+        fifthOsc.connect(bgGain);
+        fifthOsc.start();
+        
+        // Terceiro suave (terça maior)
+        const thirdOsc = audioCtx.createOscillator();
+        thirdOsc.type = 'sine';
+        thirdOsc.frequency.value = 329.63; // E4
+        thirdOsc.connect(bgGain);
+        thirdOsc.start();
+        
+        // Modulação suave de volume (efeito respiratório)
+        let startTime = audioCtx.currentTime;
+        function modulateVolume() {
+            if (!isBackgroundPlaying || !bgGain) return;
+            const t = (audioCtx.currentTime - startTime) * 0.8;
+            const vol = 0.06 + Math.sin(t * 0.8) * 0.025;
+            bgGain.gain.setValueAtTime(Math.max(0.03, Math.min(0.1, vol)), audioCtx.currentTime);
+            requestAnimationFrame(() => setTimeout(modulateVolume, 200));
+        }
+        modulateVolume();
+        
+        // Guardar referências para possível parada
+        bgOscillator = { baseOsc, fifthOsc, thirdOsc };
+    }
+    
+    function stopBackgroundMusic() {
+        if (!bgOscillator) return;
+        isBackgroundPlaying = false;
+        try {
+            bgOscillator.baseOsc.stop();
+            bgOscillator.fifthOsc.stop();
+            bgOscillator.thirdOsc.stop();
+        } catch(e) {}
+        if (bgGain) bgGain.disconnect();
+        bgOscillator = null;
+    }
+    
+    // alternar música de fundo
+    let bgActive = false;
+    function toggleBackgroundMusic() {
+        if (!audioCtx) {
+            initAudio();
+            if (!audioCtx) return;
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().then(() => {
+                if (!bgActive) {
+                    startBackgroundMusic();
+                    bgActive = true;
+                    document.getElementById('toggle-bg-sound').innerHTML = '🔇 desligar som';
+                } else {
+                    stopBackgroundMusic();
+                    bgActive = false;
+                    document.getElementById('toggle-bg-sound').innerHTML = '🎵 ligar som';
+                }
+            });
+        } else {
+            if (!bgActive) {
+                startBackgroundMusic();
+                bgActive = true;
+                document.getElementById('toggle-bg-sound').innerHTML = '🔇 desligar som';
+            } else {
+                stopBackgroundMusic();
+                bgActive = false;
+                document.getElementById('toggle-bg-sound').innerHTML = '🎵 ligar som';
+            }
+        }
+    }
+    
+    function toggleSFX() {
+        sfxEnabled = !sfxEnabled;
+        const btn = document.getElementById('toggle-sfx');
+        if (sfxEnabled) {
+            btn.innerHTML = '🔊 SFX ativo';
+            // feedback sonoro curto para indicar ativação (se o áudio estiver ativo)
+            if (audioCtx && audioCtx.state === 'running') {
+                const tempOsc = audioCtx.createOscillator();
+                const tempGain = audioCtx.createGain();
+                tempOsc.connect(tempGain);
+                tempGain.connect(audioCtx.destination);
+                tempOsc.type = 'sine';
+                tempOsc.frequency.value = 880;
+                tempGain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                tempGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+                tempOsc.start();
+                tempOsc.stop(audioCtx.currentTime + 0.2);
+            }
+        } else {
+            btn.innerHTML = '🔇 SFX mudo';
+        }
+    }
+    
+    // Funções do jogo
+    function getItemsCountForLevel(level) {
+        if (level <= 15) return 3;
+        if (level <= 35) return 4;
+        if (level <= 65) return 5;
+        if (level <= 100) return 6;
+        if (level <= 160) return 7;
+        return 8;
+    }
+    
+    function generatePattern(itemCount) {
+        const pattern = [];
+        for (let i = 0; i < itemCount; i++) {
+            pattern.push({
+                color: colorPalette[Math.floor(Math.random() * colorPalette.length)],
+                radius: borderStyles[Math.floor(Math.random() * borderStyles.length)]
+            });
+        }
+        return pattern;
+    }
+    
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+    
+    function renderBoard(pattern) {
+        const boardEl = document.getElementById('board');
+        boardEl.innerHTML = '';
+        const shuffled = shuffleArray([...pattern]);
+        shuffled.forEach((item) => {
+            const shapeDiv = document.createElement('div');
+            shapeDiv.className = 'shape';
+            shapeDiv.style.backgroundColor = item.color;
+            shapeDiv.style.borderRadius = item.radius;
+            shapeDiv.style.width = '80px';
+            shapeDiv.style.height = '80px';
+            if (window.innerWidth <= 480) {
+                shapeDiv.style.width = '70px';
+                shapeDiv.style.height = '70px';
+            }
+            shapeDiv.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handleShapeClick(item, shapeDiv);
+            });
+            boardEl.appendChild(shapeDiv);
+        });
+    }
+    
+    function applyErrorEffect(element) {
+        if (!element) return;
+        element.classList.add('shake-error');
+        playErrorSound();
+        setTimeout(() => element.classList.remove('shake-error'), 280);
+        const msgDiv = document.getElementById('msg');
+        msgDiv.innerText = '🔁 tente novamente, observe a ordem';
+        msgDiv.style.backgroundColor = '#fff0f0';
+        msgDiv.style.color = '#c2410c';
+        setTimeout(() => {
+            if (msgDiv.innerText !== '🎉 Perfeito! Avance de nível') {
+                msgDiv.innerText = '';
+                msgDiv.style.backgroundColor = '#e9f5ef';
+                msgDiv.style.color = '#0f6e3f';
+            }
+        }, 1000);
+    }
+    
+    function handleShapeClick(clickedItem, shapeElement) {
+        if (playerProgress.length === targetPattern.length) return;
+        const nextIndex = playerProgress.length;
+        const requiredItem = targetPattern[nextIndex];
+        if (clickedItem.color === requiredItem.color && clickedItem.radius === requiredItem.radius) {
+            playerProgress.push(clickedItem);
+            shapeElement.style.visibility = 'hidden';
+            shapeElement.style.pointerEvents = 'none';
+            shapeElement.style.opacity = '0';
+            shapeElement.style.transform = 'scale(0.9)';
+            if (targetElements[nextIndex]) {
+                targetElements[nextIndex].classList.add('target-matched');
+                targetElements[nextIndex].style.opacity = '1';
+                targetElements[nextIndex].style.border = '3px solid #34d399';
+            }
+            playSuccessSound();
+            if (playerProgress.length === targetPattern.length) {
+                playVictoryChime();
+                document.getElementById('msg').innerText = '🎉 Perfeito! Avance de nível';
+                document.getElementById('msg').style.backgroundColor = '#dcfce7';
+                document.getElementById('msg').style.color = '#15803d';
+                document.getElementById('next-btn').style.display = 'flex';
+                confettiBurst();
+            } else {
+                document.getElementById('msg').innerText = '✔️ correto! continue a sequência';
+                document.getElementById('msg').style.backgroundColor = '#e0f2fe';
+                document.getElementById('msg').style.color = '#0369a1';
+                setTimeout(() => {
+                    if (playerProgress.length !== targetPattern.length && document.getElementById('msg').innerText !== '🎉 Perfeito! Avance de nível') {
+                        document.getElementById('msg').innerText = '';
+                        document.getElementById('msg').style.backgroundColor = '#e9f5ef';
+                    }
+                }, 800);
+            }
+        } else {
+            applyErrorEffect(shapeElement);
+        }
+    }
+    
+    function confettiBurst() {
+        if (typeof confetti === 'function') {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#a78bfa', '#f472b6', '#34d399', '#fbbf24'] });
+        } else {
+            for (let i = 0; i < 30; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.width = '8px';
+                conf.style.height = '8px';
+                conf.style.backgroundColor = `hsl(${Math.random() * 360}, 70%, 60%)`;
+                conf.style.left = `${Math.random() * window.innerWidth}px`;
+                conf.style.top = `${window.innerHeight - 50}px`;
+                conf.style.borderRadius = '50%';
+                conf.style.pointerEvents = 'none';
+                conf.style.zIndex = '999';
+                conf.style.opacity = '0.9';
+                document.body.appendChild(conf);
+                conf.animate([
+                    { transform: 'translateY(0px) rotate(0deg)', opacity: 1 },
+                    { transform: `translateY(-${80 + Math.random() * 100}px) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+                ], { duration: 800, easing: 'cubic-bezier(0.2, 0.9, 0.4, 1)' }).onfinish = () => conf.remove();
+            }
+        }
+    }
+    
+    function initLevel() {
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('msg').innerText = '';
+        document.getElementById('msg').style.backgroundColor = '#e9f5ef';
+        const itemCount = getItemsCountForLevel(currentLevel);
+        targetPattern = generatePattern(itemCount);
+        playerProgress = [];
+        const targetDisplayEl = document.getElementById('target-display');
+        targetDisplayEl.innerHTML = '';
+        targetElements = [];
+        targetPattern.forEach((item) => {
+            const targetDiv = document.createElement('div');
+            targetDiv.className = 'shape target-shape';
+            targetDiv.style.backgroundColor = item.color;
+            targetDiv.style.borderRadius = item.radius;
+            targetDiv.style.width = '70px';
+            targetDiv.style.height = '70px';
+            targetDiv.style.opacity = '0.65';
+            if (window.innerWidth <= 480) {
+                targetDiv.style.width = '60px';
+                targetDiv.style.height = '60px';
+            }
+            targetDisplayEl.appendChild(targetDiv);
+            targetElements.push(targetDiv);
+        });
+        renderBoard(targetPattern);
+        targetElements.forEach(el => {
+            el.classList.remove('target-matched');
+            el.style.border = '2px solid transparent';
+            el.style.opacity = '0.65';
+        });
+    }
+    
+    function nextLevelHandler() {
+        if (currentLevel < 300) {
+            currentLevel++;
+            document.getElementById('level-num').innerText = currentLevel;
+            initLevel();
+            document.getElementById('game-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            playGrandFinale();
+            document.getElementById('msg').innerText = '🌿 Incrível! Você completou os 300 níveis. Recomeçando a jornada zen... 🌟';
+            document.getElementById('msg').style.backgroundColor = '#fef9c3';
+            document.getElementById('msg').style.color = '#854d0e';
+            if (typeof confetti === 'function') confetti({ particleCount: 300, spread: 100, origin: { y: 0.5 } });
+            setTimeout(() => {
+                currentLevel = 1;
+                document.getElementById('level-num').innerText = currentLevel;
+                initLevel();
+            }, 2000);
+        }
+    }
+    
+    // Event listeners e inicialização
+    document.getElementById('next-btn').addEventListener('click', nextLevelHandler);
+    document.getElementById('toggle-bg-sound').addEventListener('click', () => {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().then(toggleBackgroundMusic);
+        } else {
+            toggleBackgroundMusic();
+        }
+    });
+    document.getElementById('toggle-sfx').addEventListener('click', () => {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        toggleSFX();
+    });
+    
+    // Primeira interação para desbloquear áudio (qualquer toque inicial ativa)
+    const unlockAudio = () => {
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        document.body.removeEventListener('touchstart', unlockAudio);
+        document.body.removeEventListener('click', unlockAudio);
+    };
+    document.body.addEventListener('touchstart', unlockAudio);
+    document.body.addEventListener('click', unlockAudio);
+    
+    initLevel();
+    
+    // Carregar confetti
+    (function loadConfetti() {
+        if (typeof confetti !== 'undefined') return;
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/canvas-confetti@1';
+        document.head.appendChild(script);
+    })();
+</script>
+</body>
+</html>
